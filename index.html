@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About &amp; How to Use | StudentPulse</title>
+    <link rel="icon" type="image/png" href="fatimalogo.png">
+    <link rel="apple-touch-icon" href="fatimalogo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- LOGIN PAGE -->
+    <div id="loginPage" class="page" data-page-title="Sign In | StudentPulse">
+        <div class="building-hero-caption" aria-hidden="false">
+            <p class="hero-quote">"WE DON'T JUST SCHOOL OUR LEARNER, WE EDUCATE THEM"</p>
+            <p class="hero-motto">"FATIMANIANS ALWAYS APPLY VALUES"</p>
+        </div>
+
+        <div class="login-container">
+            <div class="logo">
+                <img src="fatimalogo.png" alt="Children of Fatima School Inc. SHS Logo" class="logo-icon">
+                <h1>StudentPulse</h1>
+                <p>Student Behavioral Monitoring System</p>
+            </div>
+
+            <div class="login-box">
+                <h2>Welcome Back</h2>
+                <p class="subtitle">Sign in with your @cfsieducation.com account</p>
+
+                <form id="loginForm">
+                    <label for="username">School Email</label>
+                    <input type="email" id="username" placeholder="name@cfsieducation.com" required>
+
+                    <label for="password">Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="password" placeholder="Enter your password" required>
+                        <button type="button" class="toggle-password-btn" data-target="password" aria-label="Show password">
+                            <svg class="eye-open" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            <svg class="eye-closed" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                        </button>
+                    </div>
+
+                    <button type="submit" class="main-btn">Login</button>
+                </form>
+
+                <p class="auth-switch">
+                    Don't have an account? <a href="#" id="showSignupLink">Sign up</a>
+                </p>
+                <p class="auth-switch">
+                    <a href="#" id="backToAboutFromLoginLink">About &amp; How to Use</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- SIGN UP PAGE -->
+    <div id="signupPage" class="page" data-page-title="Account Sign-up | StudentPulse">
+        <div class="building-hero-caption" aria-hidden="false">
+            <p class="hero-quote">"WE DON'T JUST SCHOOL OUR LEARNER, WE EDUCATE THEM"</p>
+            <p class="hero-motto">"FATIMANIANS ALWAYS APPLY VALUES"</p>
+        </div>
+
+        <div class="login-container">
+            <div class="logo">
+                <img src="fatimalogo.png" alt="Children of Fatima School Inc. SHS Logo" class="logo-icon">
+                <h1>StudentPulse</h1>
+                <p>Create a Teacher, Parent, or Student Account</p>
+            </div>
+
+            <div class="login-box">
+                <h2>Create Account</h2>
+                <p class="subtitle">Use your @cfsieducation.com email address</p>
+
+                <form id="signupForm">
+                    <label for="regRole">Account Role</label>
+                    <select id="regRole" required>
+                        <option value="">Select Role</option>
+                        <option value="Teacher">Teacher</option>
+                        <option value="Parent">Parent</option>
+                        <option value="Student">Student</option>
+                    </select>
+
+                    <!-- Teacher access code first, then assignment -->
+                    <div id="teacherFields" class="role-fields" style="display: none;">
+                        <label for="regTeacherCode">Teacher / Adviser Access Code</label>
+                        <div class="password-wrapper">
+                            <input type="password" id="regTeacherCode" placeholder="Enter teacher access code" autocomplete="off">
+                            <button type="button" class="toggle-password-btn" data-target="regTeacherCode" aria-label="Show teacher code">
+                                <svg class="eye-open" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                                <svg class="eye-closed" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                            </button>
+                        </div>
+
+                        <label for="regTeacherType">Teacher Assignment</label>
+                        <select id="regTeacherType">
+                            <option value="">Select Teacher Assignment</option>
+                            <option value="Class Adviser">Class Adviser</option>
+                            <option value="Guidance">Guidance</option>
+                            <option value="Substitute Teacher">Substitute Teacher</option>
+                        </select>
+                    </div>
+
+                    <!-- Parent access code first -->
+                    <div id="parentCodeFields" class="role-fields" style="display: none;">
+                        <label for="regParentCode">Parent Access Code</label>
+                        <div class="password-wrapper">
+                            <input type="password" id="regParentCode" placeholder="Enter parent access code" autocomplete="off">
+                            <button type="button" class="toggle-password-btn" data-target="regParentCode" aria-label="Show parent code">
+                                <svg class="eye-open" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                                <svg class="eye-closed" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Student access code first -->
+                    <div id="studentCodeFields" class="role-fields" style="display: none;">
+                        <label for="regStudentCode">Student Access Code</label>
+                        <div class="password-wrapper">
+                            <input type="password" id="regStudentCode" placeholder="Enter student access code" autocomplete="off">
+                            <button type="button" class="toggle-password-btn" data-target="regStudentCode" aria-label="Show student code">
+                                <svg class="eye-open" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                                <svg class="eye-closed" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <label for="regFullName">Full Name</label>
+                    <input type="text" id="regFullName" placeholder="Enter your full name" required>
+
+                    <!-- Parent-only student name field -->
+                    <div id="parentFields" class="role-fields" style="display: none;">
+                        <label for="regStudentName">Student Name</label>
+                        <input type="text" id="regStudentName" placeholder="Enter student full name">
+                    </div>
+
+                    <!-- Hidden for Guidance and Substitute Teacher assignments -->
+                    <div id="sectionFields">
+                        <label for="regGrade">Grade Level</label>
+                        <select id="regGrade" required>
+                            <option value="">Select Grade</option>
+                            <option value="11">Grade 11</option>
+                            <option value="12">Grade 12</option>
+                        </select>
+
+                        <label for="regStrand">Strand</label>
+                        <select id="regStrand" required>
+                            <option value="">Select Strand</option>
+                            <option value="ABM">ABM</option>
+                            <option value="HUMSS">HUMSS</option>
+                            <option value="ICT">ICT</option>
+                        </select>
+
+                        <label for="regSection">Section</label>
+                        <select id="regSection" required>
+                            <option value="">Select Section</option>
+                        </select>
+                    </div>
+
+                    <label for="regUsername">School Email</label>
+                    <input type="email" id="regUsername" placeholder="name@cfsieducation.com" required>
+
+                    <label for="regPassword">Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="regPassword" placeholder="Create a password (min. 6 characters)" minlength="6" required>
+                        <button type="button" class="toggle-password-btn" data-target="regPassword" aria-label="Show password">
+                            <svg class="eye-open" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            <svg class="eye-closed" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                        </button>
+                    </div>
+
+                    <label for="regConfirmPassword">Confirm Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="regConfirmPassword" placeholder="Re-enter your password" minlength="6" required>
+                        <button type="button" class="toggle-password-btn" data-target="regConfirmPassword" aria-label="Show confirm password">
+                            <svg class="eye-open" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            <svg class="eye-closed" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                        </button>
+                    </div>
+
+                    <button type="submit" id="signupSubmitBtn" class="main-btn">Create Account</button>
+                </form>
+
+                <p class="auth-switch">
+                    Already have an account? <a href="#" id="showLoginLink">Login</a>
+                </p>
+                <p class="auth-switch">
+                    <a href="#" id="backToAboutFromSignupLink">About &amp; How to Use</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ABOUT & HOW TO USE PAGE -->
+    <div id="aboutPage" class="page active" data-page-title="About &amp; How to Use | StudentPulse">
+        <header class="topbar">
+            <div class="brand">
+                <img src="fatimalogo.png" alt="Children of Fatima School Inc. SHS Logo" class="small-logo-img">
+                <span>StudentPulse</span>
+            </div>
+
+            <nav class="guide-nav" aria-label="Page navigation">
+                <a href="#about-section" class="nav-link active">About</a>
+                <a href="#how-to-use-section" class="nav-link">How to Use</a>
+                <a href="#roles-section" class="nav-link">Roles</a>
+            </nav>
+
+            <div class="user-area">
+                <button id="aboutThemeToggleBtn" class="theme-btn" type="button" aria-label="Toggle color theme">Dark Mode</button>
+                <button id="aboutDashboardBtn" class="small-btn" type="button" style="display: none;">Dashboard</button>
+                <button id="goToLoginBtn" class="small-btn" type="button">Login</button>
+                <button id="goToSignupBtn" class="theme-btn" type="button">Sign Up</button>
+            </div>
+        </header>
+
+        <section class="hero-split">
+            <div class="hero-building" style="background-image: linear-gradient(rgba(15, 23, 42, 0.25), rgba(15, 23, 42, 0.78)), url('fatima.avif');">
+                <div class="hero-caption-box">
+                    <p class="hero-quote">"WE DON'T JUST SCHOOL OUR LEARNER, WE EDUCATE THEM"</p>
+                    <p class="hero-motto">"FATIMANIANS ALWAYS APPLY VALUES"</p>
+                </div>
+            </div>
+
+            <div class="hero-summary">
+                <span class="badge">Children of Fatima School Inc. (CFSI)</span>
+                <h1>About StudentPulse &amp; How to Use It</h1>
+                <p class="lead">
+                    StudentPulse is a web-based student behavioral monitoring system designed to help teachers, advisers, parents, and learners track positive conduct, address concerns early, and encourage shared accountability.
+                </p>
+                <div class="hero-actions">
+                    <a href="#how-to-use-section" class="main-btn">How to Use</a>
+                    <button id="heroLoginBtn" class="secondary-btn" type="button">Sign In to Portal</button>
+                </div>
+            </div>
+        </section>
+
+        <main class="guide-main">
+            <section id="about-section" class="guide-section">
+                <div class="section-heading">
+                    <h2>About StudentPulse</h2>
+                    <p>Purpose, behavioral framework, and how StudentPulse supports CFSI learners.</p>
+                </div>
+
+                <div class="info-grid">
+                    <article class="info-card">
+                        <h3>Purpose</h3>
+                        <p>
+                            Centralizes positive recognition, classroom concerns, and follow-up actions so teachers, advisers, and parents stay aligned on student growth.
+                        </p>
+                    </article>
+
+                    <article class="info-card">
+                        <h3>Behavioral Framework</h3>
+                        <p>
+                            Informed by <strong>Operant Conditioning</strong> and <strong>Social Learning</strong> principles, reinforcing positive habits while guiding constructive correction.
+                        </p>
+                    </article>
+
+                    <article class="info-card">
+                        <h3>All Senior High Learners</h3>
+                        <p>
+                            Supports Grade 11 and Grade 12 students across strands and sections, helping identify patterns early and celebrate consistent conduct.
+                        </p>
+                    </article>
+                </div>
+            </section>
+
+            <section id="how-to-use-section" class="guide-section">
+                <div class="section-heading">
+                    <h2>How to Use StudentPulse</h2>
+                    <p>Four straightforward steps from account creation to viewing and managing records.</p>
+                </div>
+
+                <div class="steps-list">
+                    <div class="step-card">
+                        <div class="step-num">1</div>
+                        <div class="step-body">
+                            <h3>Register with Your @cfsieducation.com Email</h3>
+                            <p>
+                                Select <strong>Sign Up</strong>, choose your role (<strong>Teacher</strong>, <strong>Parent</strong>, or <strong>Student</strong>), enter the required role access code first, and complete your profile and section details.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="step-card">
+                        <div class="step-num">2</div>
+                        <div class="step-body">
+                            <h3>Log In to the Dashboard</h3>
+                            <p>
+                                Sign in with your school email and password to view summary statistics for total records, positive behavior, and concerns/offenses alongside recent entries.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="step-card">
+                        <div class="step-num">3</div>
+                        <div class="step-body">
+                            <h3>Add Behavioral Records</h3>
+                            <p>
+                                Teachers can open <strong>Add Record</strong>, enter student details, select the behavior category, rating, and type (<strong>Positive</strong>, <strong>Concern</strong>, or <strong>Offense</strong>), and document observations and actions taken.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="step-card">
+                        <div class="step-num">4</div>
+                        <div class="step-body">
+                            <h3>Search, Review, and Give Feedback</h3>
+                            <p>
+                                Open <strong>View Records</strong> to search by student name, section, or category. Parents can leave feedback and ratings on records, while teachers can remove entries when needed.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="roles-section" class="guide-section">
+                <div class="section-heading">
+                    <h2>Role Permissions</h2>
+                    <p>What each role can view and do inside the dashboard.</p>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="roles-table">
+                        <thead>
+                            <tr>
+                                <th>Feature</th>
+                                <th>Teacher / Adviser</th>
+                                <th>Parent</th>
+                                <th>Student</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Dashboard &amp; Records</td>
+                                <td>Full view &amp; search</td>
+                                <td>Full view &amp; search</td>
+                                <td>View &amp; search</td>
+                            </tr>
+                            <tr>
+                                <td>Add &amp; Delete Records</td>
+                                <td>Yes (Teacher Code)</td>
+                                <td>No</td>
+                                <td>No</td>
+                            </tr>
+                            <tr>
+                                <td>Parent Rating &amp; Comment</td>
+                                <td>Views submissions</td>
+                                <td>Yes</td>
+                                <td>Read-only</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- DASHBOARD PAGE -->
+    <div id="dashboardPage" class="page" data-page-title="Dashboard | StudentPulse">
+
+        <!-- TOPBAR -->
+        <header class="topbar">
+            <button id="mobileMenuBtn" class="mobile-menu-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false">☰</button>
+
+            <div class="brand">
+                <img src="fatimalogo.png" alt="Children of Fatima School Inc. SHS Logo" class="small-logo-img">
+                <span>StudentPulse</span>
+            </div>
+
+            <div class="user-area">
+                <span id="teacherName">Account</span>
+                <button id="aboutNavBtn" class="theme-btn" type="button">About &amp; Guide</button>
+                <button id="themeToggleBtn" class="theme-btn" type="button" aria-label="Toggle color theme">Dark Mode</button>
+                <button id="logoutBtn" class="logout-btn" type="button">Logout</button>
+            </div>
+        </header>
+
+        <div class="dashboard-layout">
+            <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+            <!-- SIDEBAR -->
+            <aside class="sidebar">
+                <button id="dashboardBtn" class="nav-btn active-nav" type="button">Dashboard</button>
+                <button id="addRecordBtn" class="nav-btn" type="button">Add Record</button>
+                <button id="recordsBtn" class="nav-btn" type="button">View Records</button>
+            </aside>
+
+            <!-- MAIN CONTENT -->
+            <main class="main-content">
+
+                <!-- DASHBOARD OVERVIEW -->
+                <section id="dashboardContent" class="content-section active-content" data-page-title="Dashboard | StudentPulse">
+                    <div class="welcome">
+                        <h1>Dashboard Overview</h1>
+                        <p>Monitor student behavior, positive actions, and concerns.</p>
+                    </div>
+
+                    <div class="stats">
+                        <div class="stat-card">
+                            <h3 id="totalRecords">0</h3>
+                            <p>Total Records</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3 id="positiveRecords">0</h3>
+                            <p>Positive Behavior</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3 id="concernRecords">0</h3>
+                            <p>Concerns / Offenses</p>
+                        </div>
+                    </div>
+
+                    <div class="recent-section">
+                        <div class="section-header">
+                            <h2>Recent Behavioral Records</h2>
+                            <button id="quickAddBtn" class="small-btn" type="button">+ Add Record</button>
+                        </div>
+                        <div id="recentRecords">
+                            <div class="empty-message">No behavior records yet.</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ADD RECORD FORM -->
+                <section id="addRecordContent" class="content-section" data-page-title="Add Record | StudentPulse">
+                    <div class="page-title">
+                        <h1>Add Behavioral Record</h1>
+                        <p>Log a student's behavior observation or incident.</p>
+                    </div>
+
+                    <div class="form-card">
+                        <form id="behaviorForm">
+                            <div class="form-grid">
+                                <div class="input-group">
+                                    <label for="studentName">Student Name</label>
+                                    <input type="text" id="studentName" placeholder="Enter student full name" required>
+                                </div>
+
+                                <div class="input-group">
+                                    <label for="recordGrade">Grade Level</label>
+                                    <select id="recordGrade" required>
+                                        <option value="">Select Grade</option>
+                                        <option value="11">Grade 11</option>
+                                        <option value="12">Grade 12</option>
+                                    </select>
+                                </div>
+
+                                <div class="input-group">
+                                    <label for="recordStrand">Strand</label>
+                                    <select id="recordStrand" required>
+                                        <option value="">Select Strand</option>
+                                        <option value="ABM">ABM</option>
+                                        <option value="HUMSS">HUMSS</option>
+                                        <option value="ICT">ICT</option>
+                                    </select>
+                                </div>
+
+                                <div class="input-group">
+                                    <label for="section">Section</label>
+                                    <select id="section" required>
+                                        <option value="">Select Section</option>
+                                    </select>
+                                </div>
+
+                                <div class="input-group">
+                                    <label for="behaviorCategory">Behavior Category</label>
+                                    <select id="behaviorCategory" required>
+                                        <option value="">Select Category</option>
+                                        <option value="Classroom Participation">Classroom Participation</option>
+                                        <option value="Respect &amp; Conduct">Respect &amp; Conduct</option>
+                                        <option value="Punctuality &amp; Attendance">Punctuality &amp; Attendance</option>
+                                        <option value="Peer Interaction">Peer Interaction</option>
+                                        <option value="Academic Responsibility">Academic Responsibility</option>
+                                    </select>
+                                </div>
+
+                                <div class="input-group">
+                                    <label for="rating">Rating / Level</label>
+                                    <select id="rating" required>
+                                        <option value="">Select Rating</option>
+                                        <option value="Exemplary">Exemplary</option>
+                                        <option value="Good">Good</option>
+                                        <option value="Needs Attention">Needs Attention</option>
+                                        <option value="Serious">Serious</option>
+                                    </select>
+                                </div>
+
+                                <div class="input-group full-width">
+                                    <label for="recordType">Record Type</label>
+                                    <select id="recordType" required>
+                                        <option value="">Select Type</option>
+                                        <option value="Positive">Positive</option>
+                                        <option value="Concern">Concern</option>
+                                        <option value="Offense">Offense</option>
+                                    </select>
+                                </div>
+
+                                <div class="input-group full-width">
+                                    <label for="comment">Observation / Action Taken</label>
+                                    <textarea id="comment" placeholder="Describe what happened and any follow-up action..." required></textarea>
+                                </div>
+                            </div>
+
+                            <div class="form-buttons">
+                                <button type="submit" class="main-btn">Save Record</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- VIEW RECORDS -->
+                <section id="recordsContent" class="content-section" data-page-title="View Records | StudentPulse">
+                    <div class="page-title">
+                        <h1>Behavioral Records</h1>
+                        <p>Search, review, and manage logged student records.</p>
+                    </div>
+
+                    <div class="records-container">
+                        <div class="search-area">
+                            <input type="text" id="searchInput" placeholder="Search by student name, section, or category...">
+                            <button type="button" id="clearAllBtn" class="danger-btn">Clear All</button>
+                        </div>
+
+                        <div id="allRecords">
+                            <div class="empty-message">No records found.</div>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <p>&copy; 2026 Children of Fatima School, Inc. - StudentPulse</p>
+    </footer>
+
+    <!-- TOAST CONTAINER -->
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+    <!-- CONFIRMATION MODAL -->
+    <div id="confirmModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+        <div class="modal-card">
+            <div class="modal-icon">!</div>
+            <h3 id="confirmTitle">Confirm Action</h3>
+            <p id="confirmMessage">Are you sure you want to proceed?</p>
+            <div class="modal-actions">
+                <button type="button" id="confirmCancelBtn" class="cancel-btn">Cancel</button>
+                <button type="button" id="confirmOkBtn" class="danger-btn">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="script.js"></script>
+</body>
+</html>
