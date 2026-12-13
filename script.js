@@ -10,7 +10,22 @@ const supabaseClient = (window.supabase && SUPABASE_URL.startsWith("https://") &
     : null;
 
 const STORAGE_KEYS = {
-    THEME: "studentpulse_theme_v1"
+    THEME: "studentpulse_theme_v1",
+    SEEN_NOTIFICATIONS: "studentpulse_seen_notifications_v1",
+    HEAD_SESSION: "studentpulse_head_session_v1"
+};
+
+const HEAD_ACCOUNT = {
+    id: "00000000-0000-0000-0000-000000000001",
+    email: "headaccount@cfsieducation.com",
+    password: "headaccount123",
+    role: "Head Account",
+    teacherType: "School Head / Admin",
+    fullName: "Head Administrator",
+    studentName: "",
+    grade: "",
+    strand: "",
+    section: ""
 };
 
 const REQUIRED_DOMAIN = "@cfsieducation.com";
@@ -77,7 +92,24 @@ const teacherNameEl = document.getElementById("teacherName") || document.getElem
 const dashboardBtn = document.getElementById("dashboardBtn");
 const addRecordBtn = document.getElementById("addRecordBtn");
 const recordsBtn = document.getElementById("recordsBtn");
+const myRecordsBtn = document.getElementById("myRecordsBtn");
 const quickAddBtn = document.getElementById("quickAddBtn");
+
+// DASHBOARD STAT FILTER ELEMENTS
+const statFilterBtns = document.querySelectorAll(".stat-filter-btn");
+const recentRecordsHeadingEl = document.getElementById("recentRecordsHeading");
+const clearDashboardFilterBtn = document.getElementById("clearDashboardFilterBtn");
+
+// NOTIFICATIONS & MY RECORDS ELEMENTS
+const notificationWrapperEl = document.getElementById("notificationWrapper");
+const notificationBtnEl = document.getElementById("notificationBtn");
+const notificationBadgeEl = document.getElementById("notificationBadge");
+const notificationPanelEl = document.getElementById("notificationPanel");
+const myRecordsContent = document.getElementById("myRecordsContent");
+const myRecordsHeadingEl = document.getElementById("myRecordsHeading");
+const myRecordsSubtitleEl = document.getElementById("myRecordsSubtitle");
+const myRecordsSearchInput = document.getElementById("myRecordsSearchInput");
+const myRecordsListEl = document.getElementById("myRecordsList");
 
 // CONTENT SECTIONS
 const dashboardContent = document.getElementById("dashboardContent") || document.getElementById("dashboardSection");
@@ -105,9 +137,21 @@ const confirmMessageEl = document.getElementById("confirmMessage");
 const confirmCancelBtn = document.getElementById("confirmCancelBtn");
 const confirmOkBtn = document.getElementById("confirmOkBtn");
 
+// HEAD ACCOUNT UI ELEMENTS (AUTO-CREATED)
+let manageAccountsBtn = null;
+let manageAccountsContent = null;
+let accountsSearchInput = null;
+let accountsRoleFilter = null;
+let accountsListEl = null;
+
 let currentUser = null;
 let cachedRecords = [];
+let cachedProfiles = [];
+let activeDashboardFilter = "all";
+let selectedRecordId = null;
 let isConfirmOpen = false;
+let realtimeChannel = null;
+let lastAnnouncedIds = new Set();
 
 function ensureSupabaseReady() {
     if (!supabaseClient) {
@@ -115,6 +159,387 @@ function ensureSupabaseReady() {
         return false;
     }
     return true;
+}
+
+// =================================
+// HEAD ACCOUNT HELPER & ADMIN PANEL
+// =================================
+
+function isHeadUser(user = currentUser) {
+    if (!user) return false;
+    return normalizeEmail(user.email) === HEAD_ACCOUNT.email || String(user.role || "").toLowerCase() === "head account";
+}
+
+function setHeadSessionActive(active) {
+    try {
+        if (active) {
+            localStorage.setItem(STORAGE_KEYS.HEAD_SESSION, "true");
+        } else {
+            localStorage.removeItem(STORAGE_KEYS.HEAD_SESSION);
+        }
+    } catch {
+        // Ignore storage errors
+    }
+}
+
+function hasStoredHeadSession() {
+    try {
+        return localStorage.getItem(STORAGE_KEYS.HEAD_SESSION) === "true";
+    } catch {
+        return false;
+    }
+}
+
+function ensureHeadAdminUI() {
+    const sidebarEl = document.querySelector(".sidebar");
+    const mainContentEl = document.querySelector(".main-content");
+    if (!sidebarEl || !mainContentEl) return;
+
+    if (!manageAccountsBtn) {
+        manageAccountsBtn = document.getElementById("manageAccountsBtn");
+        if (!manageAccountsBtn) {
+            manageAccountsBtn = document.createElement("button");
+            manageAccountsBtn.type = "button";
+            manageAccountsBtn.id = "manageAccountsBtn";
+            manageAccountsBtn.className = "nav-btn";
+            manageAccountsBtn.textContent = "Manage Accounts";
+            manageAccountsBtn.style.display = "none";
+            sidebarEl.appendChild(manageAccountsBtn);
+        }
+
+        manageAccountsBtn.addEventListener("click", async () => {
+            if (!isHeadUser()) return;
+            switchTab("manageAccounts");
+            cachedProfiles = await fetchAllProfiles();
+            renderManageAccounts();
+        });
+    }
+
+    if (!manageAccountsContent) {
+        manageAccountsContent = document.getElementById("manageAccountsContent");
+        if (!manageAccountsContent) {
+            manageAccountsContent = document.createElement("section");
+            manageAccountsContent.id = "manageAccountsContent";
+            manageAccountsContent.className = "content-section";
+            manageAccountsContent.setAttribute("data-page-title", "Manage Accounts | StudentPulse");
+            manageAccountsContent.innerHTML = `
+                <div class="page-title">
+                    <h1>All Registered Accounts</h1>
+                    <p>View teacher, parent, and student credentials or remove accounts.</p>
+                </div>
+                <div class="records-container">
+                    <div class="search-area" style="flex-wrap: wrap;">
+                        <input type="text" id="accountsSearchInput" placeholder="Search by name, email, role, section, or student...">
+                        <select id="accountsRoleFilter" style="min-width: 170px; padding: 11px 14px; border: 1.5px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-subtle); color: var(--text-primary); font-size: 14px;">
+                            <option value="all">All Roles</option>
+                            <option value="Teacher">Teachers Only</option>
+                            <option value="Parent">Parents Only</option>
+                            <option value="Student">Students Only</option>
+                        </select>
+                    </div>
+                    <div id="accountsList"></div>
+                </div>
+            `;
+            mainContentEl.appendChild(manageAccountsContent);
+        }
+
+        accountsSearchInput = document.getElementById("accountsSearchInput");
+        accountsRoleFilter = document.getElementById("accountsRoleFilter");
+        accountsListEl = document.getElementById("accountsList");
+
+        if (accountsSearchInput) {
+            accountsSearchInput.addEventListener("input", () => renderManageAccounts());
+        }
+        if (accountsRoleFilter) {
+            accountsRoleFilter.addEventListener("change", () => renderManageAccounts());
+        }
+        if (accountsListEl) {
+            accountsListEl.addEventListener("click", async (e) => {
+                const delBtn = e.target.closest(".delete-account-btn");
+                if (!delBtn || !isHeadUser() || !ensureSupabaseReady()) return;
+
+                const targetId = delBtn.getAttribute("data-user-id");
+                const targetName = delBtn.getAttribute("data-user-name") || "this user";
+                const targetRole = delBtn.getAttribute("data-user-role") || "Account";
+
+                if (targetId === HEAD_ACCOUNT.id) {
+                    showToast("Protected Account", "The Head Account cannot be deleted.", "error");
+                    return;
+                }
+
+                const confirmed = await showConfirm(
+                    `Delete ${targetRole} Account?`,
+                    `Permanently delete ${targetName}'s account? This cannot be undone.`,
+                    "Delete Account"
+                );
+                if (!confirmed) return;
+
+                await deleteAccountById(targetId, targetName);
+            });
+        }
+    }
+}
+
+async function fetchAllProfiles() {
+    if (!supabaseClient) return [];
+    const { data, error } = await supabaseClient
+        .from("profiles")
+        .select("*")
+        .order("full_name", { ascending: true });
+
+    if (error) {
+        console.error("Error loading profiles:", error);
+        showToast("Load Error", "Could not fetch accounts from Supabase.", "error");
+        return [];
+    }
+
+    return (data || []).map(mapProfileRow);
+}
+
+async function deleteAccountById(userId, userName = "Account") {
+    if (!supabaseClient || !userId) return;
+
+    // Try SECURITY DEFINER RPC first (removes from both profiles and auth.users)
+    const { error: rpcError } = await supabaseClient.rpc("head_delete_user", {
+        target_user_id: userId
+    });
+
+    if (rpcError) {
+        // Fallback to deleting directly from profiles table
+        const { error: tableError } = await supabaseClient
+            .from("profiles")
+            .delete()
+            .eq("id", userId);
+
+        if (tableError) {
+            console.error("Error deleting account:", tableError);
+            showToast("Delete Failed", tableError.message, "error");
+            return;
+        }
+    }
+
+    cachedProfiles = await fetchAllProfiles();
+    renderManageAccounts();
+    showToast("Account Deleted", `${userName} has been removed.`, "info");
+}
+
+function renderManageAccounts() {
+    if (!isHeadUser() || !accountsListEl) return;
+
+    const query = (accountsSearchInput ? accountsSearchInput.value : "").trim().toLowerCase();
+    const roleFilter = accountsRoleFilter ? accountsRoleFilter.value : "all";
+
+    const filtered = cachedProfiles.filter((acc) => {
+        if (normalizeEmail(acc.email) === HEAD_ACCOUNT.email) return false;
+        if (roleFilter !== "all" && String(acc.role || "") !== roleFilter) return false;
+        if (!query) return true;
+        return (
+            String(acc.fullName || "").toLowerCase().includes(query) ||
+            String(acc.email || "").toLowerCase().includes(query) ||
+            String(acc.role || "").toLowerCase().includes(query) ||
+            String(acc.teacherType || "").toLowerCase().includes(query) ||
+            String(acc.studentName || "").toLowerCase().includes(query) ||
+            String(acc.grade || "").toLowerCase().includes(query) ||
+            String(acc.strand || "").toLowerCase().includes(query) ||
+            String(acc.section || "").toLowerCase().includes(query)
+        );
+    });
+
+    if (filtered.length === 0) {
+        accountsListEl.innerHTML = `<div class="empty-message">No matching accounts found.</div>`;
+        return;
+    }
+
+    accountsListEl.innerHTML = filtered.map((acc) => {
+        const roleLower = String(acc.role || "").toLowerCase();
+        const badgeClass = roleLower === "teacher"
+            ? "positive"
+            : roleLower === "parent"
+                ? "concern"
+                : "";
+
+        const classInfo = [
+            acc.grade ? `Grade ${normalizeGradeValue(acc.grade)}` : "",
+            acc.strand || "",
+            acc.section || ""
+        ].filter(Boolean).join(" • ");
+
+        const roleDetail = acc.role === "Teacher" && acc.teacherType
+            ? `${acc.role} (${acc.teacherType})`
+            : acc.role;
+
+        const linkedStudentLine = acc.role === "Parent" && acc.studentName
+            ? `<p><strong>Linked Student:</strong> ${escapeHTML(acc.studentName)}</p>`
+            : "";
+
+        const classLine = classInfo
+            ? `<p><strong>Class:</strong> ${escapeHTML(classInfo)}</p>`
+            : "";
+
+        const passwordDisplay = acc.accountPassword
+            ? `<code>${escapeHTML(acc.accountPassword)}</code>`
+            : `<span style="color: var(--text-muted); font-style: italic;">Registered before password logging (manage in Supabase Auth)</span>`;
+
+        return `
+            <div class="record-card ${badgeClass}" style="cursor: default;">
+                <h3>${escapeHTML(acc.fullName || acc.email)} — ${escapeHTML(roleDetail)}</h3>
+                <p><strong>Email / User:</strong> <code>${escapeHTML(acc.email)}</code></p>
+                <p><strong>Password:</strong> ${passwordDisplay}</p>
+                ${linkedStudentLine}
+                ${classLine}
+                <button
+                    type="button"
+                    class="delete-btn delete-account-btn"
+                    data-user-id="${escapeHTML(acc.id)}"
+                    data-user-name="${escapeHTML(acc.fullName || acc.email)}"
+                    data-user-role="${escapeHTML(acc.role || "User")}"
+                >Delete ${escapeHTML(acc.role || "User")} Account</button>
+            </div>
+        `;
+    }).join("");
+}
+
+// =================================
+// RECORD CARD CLICK & TOP LINE COLOR
+// =================================
+
+function ensureRecordSelectionStyle() {
+    if (document.getElementById("studentpulse-record-select-style")) return;
+    const style = document.createElement("style");
+    style.id = "studentpulse-record-select-style";
+    style.textContent = `
+        .record-card {
+            cursor: pointer;
+            position: relative;
+            border-top: 3px solid transparent;
+            transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+        }
+        .record-card.selected {
+            border-top-width: 3px;
+            border-top-style: solid;
+            border-top-color: var(--primary);
+            box-shadow: var(--shadow-md);
+            background: var(--bg-surface);
+        }
+        .record-card.positive.selected {
+            border-top-color: var(--success, #16a34a);
+        }
+        .record-card.concern.selected {
+            border-top-color: var(--warning, #d97706);
+        }
+        .record-card.offense.selected {
+            border-top-color: var(--danger, #dc2626);
+        }
+    `;
+    document.head.appendChild(style);
+}
+
+ensureRecordSelectionStyle();
+
+function syncSelectedRecordCards() {
+    document.querySelectorAll(".record-card[data-record-id]").forEach((card) => {
+        const isSelected = Boolean(selectedRecordId) && card.getAttribute("data-record-id") === String(selectedRecordId);
+        card.classList.toggle("selected", isSelected);
+        card.setAttribute("aria-selected", isSelected ? "true" : "false");
+    });
+}
+
+function toggleSelectRecordCard(recordId) {
+    if (!recordId) return;
+    selectedRecordId = selectedRecordId === String(recordId) ? null : String(recordId);
+    syncSelectedRecordCards();
+}
+
+function attachRecordCardClickHandlers(containerEl) {
+    if (!containerEl) return;
+    containerEl.addEventListener("click", (e) => {
+        if (e.target.closest("button, input, select, textarea, a, form, .parent-feedback-form")) {
+            return;
+        }
+        const card = e.target.closest(".record-card[data-record-id]");
+        if (!card || !containerEl.contains(card)) return;
+        const recordId = card.getAttribute("data-record-id");
+        toggleSelectRecordCard(recordId);
+    });
+}
+
+// =================================
+// DASHBOARD STAT CARD FILTERING
+// =================================
+
+function setDashboardFilter(filterKey) {
+    const valid = ["all", "positive", "concern"].includes(filterKey) ? filterKey : "all";
+    activeDashboardFilter = valid;
+
+    statFilterBtns.forEach((btn) => {
+        const isSelected = btn.getAttribute("data-filter") === valid;
+        btn.classList.toggle("active-filter", isSelected);
+        btn.setAttribute("aria-pressed", isSelected ? "true" : "false");
+    });
+
+    if (recentRecordsHeadingEl) {
+        if (valid === "positive") {
+            recentRecordsHeadingEl.textContent = "Positive Behavior Records";
+        } else if (valid === "concern") {
+            recentRecordsHeadingEl.textContent = "Concerns / Offenses Records";
+        } else {
+            recentRecordsHeadingEl.textContent = "Recent Behavioral Records";
+        }
+    }
+
+    if (clearDashboardFilterBtn) {
+        clearDashboardFilterBtn.style.display = valid === "all" ? "none" : "";
+    }
+
+    renderRecentDashboardRecords();
+}
+
+statFilterBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+        const clickedFilter = btn.getAttribute("data-filter") || "all";
+        if (clickedFilter !== "all" && activeDashboardFilter === clickedFilter) {
+            setDashboardFilter("all");
+        } else {
+            setDashboardFilter(clickedFilter);
+        }
+    });
+});
+
+if (clearDashboardFilterBtn) {
+    clearDashboardFilterBtn.addEventListener("click", () => {
+        setDashboardFilter("all");
+    });
+}
+
+function renderRecentDashboardRecords() {
+    if (!currentUser || !recentRecordsEl) return;
+
+    const records = getVisibleRecordsForUser(currentUser);
+    let filtered = records;
+
+    if (activeDashboardFilter === "positive") {
+        filtered = records.filter((r) => String(r.recordType || "").toLowerCase() === "positive");
+    } else if (activeDashboardFilter === "concern") {
+        filtered = records.filter((r) => {
+            const type = String(r.recordType || "").toLowerCase();
+            return type === "concern" || type === "offense";
+        });
+    }
+
+    const displayList = filtered.slice(0, 5);
+
+    if (displayList.length === 0) {
+        const emptyText = activeDashboardFilter === "positive"
+            ? "No positive behavior records yet."
+            : activeDashboardFilter === "concern"
+                ? "No concern or offense records yet."
+                : "No behavior records yet.";
+        recentRecordsEl.innerHTML = `<div class="empty-message">${escapeHTML(emptyText)}</div>`;
+        return;
+    }
+
+    recentRecordsEl.innerHTML = displayList.map((rec) => createRecordMarkup(rec, false)).join("");
+    syncSelectedRecordCards();
 }
 
 // =================================
@@ -248,7 +673,7 @@ if (aboutThemeToggleBtn) {
 // =================================
 
 function isTeacherUser(user = currentUser) {
-    return String(user?.role || "").toLowerCase() === "teacher";
+    return String(user?.role || "").toLowerCase() === "teacher" || isHeadUser(user);
 }
 
 function isParentUser(user = currentUser) {
@@ -276,7 +701,9 @@ function requiresSpecificSectionForSignup() {
 }
 
 function applyRolePermissions(user = currentUser) {
+    ensureHeadAdminUI();
     const canManageRecords = isTeacherUser(user);
+    const headMode = isHeadUser(user);
 
     if (addRecordBtn) {
         addRecordBtn.style.display = canManageRecords ? "" : "none";
@@ -287,9 +714,328 @@ function applyRolePermissions(user = currentUser) {
     if (clearAllBtn) {
         clearAllBtn.style.display = canManageRecords ? "" : "none";
     }
+    if (manageAccountsBtn) {
+        manageAccountsBtn.style.display = headMode ? "" : "none";
+    }
     if (addRecordContent && !canManageRecords) {
         addRecordContent.classList.remove("active-content");
     }
+    if (manageAccountsContent && !headMode) {
+        manageAccountsContent.classList.remove("active-content");
+    }
+}
+
+// =================================
+// ACCOUNT NOTIFICATIONS SYSTEM
+// =================================
+
+function getSeenNotificationIds(userId) {
+    if (!userId) return [];
+    try {
+        const raw = localStorage.getItem(`${STORAGE_KEYS.SEEN_NOTIFICATIONS}_${userId}`);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed.map(String) : [];
+    } catch {
+        return [];
+    }
+}
+
+function saveSeenNotificationIds(userId, ids) {
+    if (!userId) return;
+    try {
+        localStorage.setItem(`${STORAGE_KEYS.SEEN_NOTIFICATIONS}_${userId}`, JSON.stringify(Array.from(new Set(ids.map(String)))));
+    } catch {
+        // Ignore storage errors
+    }
+}
+
+function getPersonalRecordsForUser(user = currentUser) {
+    if (!user) return [];
+
+    if (isHeadUser(user)) {
+        return cachedRecords;
+    }
+
+    if (isStudentUser(user)) {
+        const targetName = String(user.fullName || "").trim().toLowerCase();
+        if (!targetName) return [];
+        return cachedRecords.filter((rec) =>
+            String(rec.studentName || "").trim().toLowerCase() === targetName
+        );
+    }
+
+    if (isParentUser(user)) {
+        const childName = String(user.studentName || "").trim().toLowerCase();
+        if (!childName) return [];
+        return cachedRecords.filter((rec) =>
+            String(rec.studentName || "").trim().toLowerCase() === childName
+        );
+    }
+
+    if (isTeacherUser(user)) {
+        const teacherName = String(user.fullName || "").trim().toLowerCase();
+        if (!teacherName) return [];
+        return cachedRecords.filter((rec) =>
+            String(rec.teacherName || "").trim().toLowerCase() === teacherName
+        );
+    }
+
+    return [];
+}
+
+function getAccountNotifications(user = currentUser) {
+    if (!user || isTeacherUser(user)) return [];
+    return getPersonalRecordsForUser(user);
+}
+
+function setNotificationPanelOpen(open) {
+    if (!notificationPanelEl || !notificationBtnEl) return;
+    const isOpen = Boolean(open);
+    notificationPanelEl.classList.toggle("open", isOpen);
+    notificationBtnEl.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    if (isOpen) {
+        renderNotifications(false);
+    }
+}
+
+if (notificationBtnEl) {
+    notificationBtnEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isOpen = notificationPanelEl ? notificationPanelEl.classList.contains("open") : false;
+        setNotificationPanelOpen(!isOpen);
+    });
+}
+
+document.addEventListener("click", (e) => {
+    if (notificationWrapperEl && !notificationWrapperEl.contains(e.target)) {
+        setNotificationPanelOpen(false);
+    }
+});
+
+function markAllNotificationsRead() {
+    if (!currentUser) return;
+    const notifications = getAccountNotifications(currentUser);
+    const seen = getSeenNotificationIds(currentUser.id);
+    notifications.forEach((rec) => seen.push(String(rec.id)));
+    saveSeenNotificationIds(currentUser.id, seen);
+    renderNotifications(false);
+}
+
+function renderNotifications(announceNew = false) {
+    if (!notificationWrapperEl || !notificationBtnEl || !notificationPanelEl) return;
+
+    if (!currentUser || isTeacherUser(currentUser)) {
+        notificationWrapperEl.style.display = "none";
+        setNotificationPanelOpen(false);
+        return;
+    }
+
+    notificationWrapperEl.style.display = "inline-flex";
+
+    const notifications = getAccountNotifications(currentUser);
+    const seenIds = new Set(getSeenNotificationIds(currentUser.id));
+    const unreadNotifications = notifications.filter((rec) => !seenIds.has(String(rec.id)));
+
+    notificationBtnEl.classList.toggle("has-unread", unreadNotifications.length > 0);
+    if (notificationBadgeEl) {
+        notificationBadgeEl.textContent = String(unreadNotifications.length);
+        notificationBadgeEl.style.display = unreadNotifications.length > 0 ? "inline-flex" : "none";
+    }
+
+    if (announceNew && unreadNotifications.length > 0) {
+        const freshUnannounced = unreadNotifications.filter((rec) => !lastAnnouncedIds.has(String(rec.id)));
+        if (freshUnannounced.length > 0) {
+            freshUnannounced.forEach((rec) => lastAnnouncedIds.add(String(rec.id)));
+            const latest = freshUnannounced[0];
+            const subjectLabel = isParentUser(currentUser)
+                ? `${latest.studentName} was added to a ${latest.recordType} record`
+                : `You were added to a ${latest.recordType} record (${latest.behaviorCategory})`;
+            showToast("New Record Notification", subjectLabel, latest.recordType === "Positive" ? "success" : "info");
+        }
+    }
+
+    const headerHtml = `
+        <div class="notification-panel-header">
+            <span>Account Notifications</span>
+            ${unreadNotifications.length > 0
+                ? `<button type="button" id="markNotificationsReadBtn" class="notification-mark-btn">Mark all read</button>`
+                : `<span class="notification-status-text">All caught up</span>`
+            }
+        </div>
+    `;
+
+    const listHtml = notifications.length === 0
+        ? `<div class="notification-empty">No notifications for your account yet.</div>`
+        : notifications.map((rec) => {
+            const isUnread = !seenIds.has(String(rec.id));
+            const titleText = isParentUser(currentUser)
+                ? `${escapeHTML(rec.studentName)} received a ${escapeHTML(rec.recordType)} record`
+                : `You were added to a ${escapeHTML(rec.recordType)} record`;
+            return `
+                <div class="notif-item ${isUnread ? "unread" : ""}" data-record-id="${escapeHTML(rec.id)}">
+                    <div class="notif-item-top">
+                        <span class="notif-item-title">${titleText}</span>
+                        ${isUnread ? `<span class="notif-new-pill">NEW</span>` : ""}
+                    </div>
+                    <div class="notif-item-meta">${escapeHTML(rec.behaviorCategory)} • ${escapeHTML(rec.rating)}</div>
+                    <div class="notif-item-comment">${escapeHTML(rec.comment)}</div>
+                    <div class="notif-item-time">By ${escapeHTML(rec.teacherName || "Teacher")} • ${escapeHTML(rec.createdAt)}</div>
+                </div>
+            `;
+        }).join("");
+
+    notificationPanelEl.innerHTML = headerHtml + listHtml;
+
+    const markReadBtn = document.getElementById("markNotificationsReadBtn");
+    if (markReadBtn) {
+        markReadBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            markAllNotificationsRead();
+        });
+    }
+
+    notificationPanelEl.querySelectorAll(".notif-item").forEach((item) => {
+        item.addEventListener("click", () => {
+            const recId = item.getAttribute("data-record-id");
+            if (recId && currentUser) {
+                const updatedSeen = getSeenNotificationIds(currentUser.id);
+                updatedSeen.push(String(recId));
+                saveSeenNotificationIds(currentUser.id, updatedSeen);
+                selectedRecordId = String(recId);
+            }
+            setNotificationPanelOpen(false);
+            switchTab("myRecords");
+            renderMyRecords();
+        });
+    });
+}
+
+function setupRealtimeNotifications() {
+    if (!supabaseClient) return;
+
+    if (realtimeChannel) {
+        supabaseClient.removeChannel(realtimeChannel);
+        realtimeChannel = null;
+    }
+
+    realtimeChannel = supabaseClient
+        .channel("studentpulse-records-notifications")
+        .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "behavior_records" },
+            async () => {
+                if (!currentUser) return;
+                cachedRecords = await fetchSharedRecords();
+                renderAll();
+                renderNotifications(true);
+            }
+        )
+        .subscribe();
+}
+
+// =================================
+// MY RECORDS TAB SECTION
+// =================================
+
+function renderMyRecords() {
+    if (!currentUser || !myRecordsListEl) return;
+
+    if (myRecordsHeadingEl) {
+        if (isHeadUser(currentUser)) {
+            myRecordsHeadingEl.textContent = "All System Behavioral Records";
+        } else if (isParentUser(currentUser) && currentUser.studentName) {
+            myRecordsHeadingEl.textContent = `My Records (${currentUser.studentName})`;
+        } else if (isTeacherUser(currentUser)) {
+            myRecordsHeadingEl.textContent = "My Recorded Entries";
+        } else {
+            myRecordsHeadingEl.textContent = "My Records";
+        }
+    }
+
+    if (myRecordsSubtitleEl) {
+        if (isHeadUser(currentUser)) {
+            myRecordsSubtitleEl.textContent = "Complete overview of all behavior records logged across the school.";
+        } else if (isParentUser(currentUser)) {
+            myRecordsSubtitleEl.textContent = "Behavioral records logged for your student.";
+        } else if (isTeacherUser(currentUser)) {
+            myRecordsSubtitleEl.textContent = "Behavioral records you have logged.";
+        } else {
+            myRecordsSubtitleEl.textContent = "Behavioral records logged under your name.";
+        }
+    }
+
+    const query = (myRecordsSearchInput ? myRecordsSearchInput.value : "").trim().toLowerCase();
+    const personal = getPersonalRecordsForUser(currentUser);
+    const filtered = query
+        ? personal.filter((rec) =>
+            String(rec.studentName || "").toLowerCase().includes(query) ||
+            String(rec.grade || "").toLowerCase().includes(query) ||
+            String(rec.strand || "").toLowerCase().includes(query) ||
+            String(rec.section || "").toLowerCase().includes(query) ||
+            String(rec.behaviorCategory || "").toLowerCase().includes(query) ||
+            String(rec.rating || "").toLowerCase().includes(query) ||
+            String(rec.recordType || "").toLowerCase().includes(query) ||
+            String(rec.teacherType || "").toLowerCase().includes(query) ||
+            String(rec.comment || "").toLowerCase().includes(query)
+        )
+        : personal;
+
+    const emptyMsg = isParentUser(currentUser) && !currentUser.studentName
+        ? "No linked student name on this parent account."
+        : isTeacherUser(currentUser)
+            ? "You haven't logged any behavior records yet."
+            : "No records found under your account name yet.";
+
+    myRecordsListEl.innerHTML = filtered.length === 0
+        ? `<div class="empty-message">${escapeHTML(emptyMsg)}</div>`
+        : filtered.map((rec) => createRecordMarkup(rec, true)).join("");
+    syncSelectedRecordCards();
+}
+
+if (myRecordsSearchInput) {
+    myRecordsSearchInput.addEventListener("input", () => {
+        renderMyRecords();
+    });
+}
+
+if (myRecordsListEl) {
+    attachRecordCardClickHandlers(myRecordsListEl);
+    myRecordsListEl.addEventListener("submit", handleParentFeedbackSubmit);
+    myRecordsListEl.addEventListener("click", async (e) => {
+        const deleteBtn = e.target.closest(".delete-btn");
+        if (!deleteBtn || !currentUser || !ensureSupabaseReady()) return;
+
+        if (!isTeacherUser()) {
+            showToast("Permission Denied", "Only teachers or advisers can delete behavior records.", "error");
+            return;
+        }
+
+        const confirmed = await showConfirm(
+            "Delete Behavior Record?",
+            "This behavior record will be permanently removed.",
+            "Delete"
+        );
+        if (!confirmed) return;
+
+        const recordId = deleteBtn.getAttribute("data-id");
+        const { error } = await supabaseClient
+            .from("behavior_records")
+            .delete()
+            .eq("id", recordId);
+
+        if (error) {
+            console.error("Error deleting record:", error);
+            showToast("Delete Failed", error.message, "error");
+            return;
+        }
+
+        if (selectedRecordId === String(recordId)) {
+            selectedRecordId = null;
+        }
+        cachedRecords = await fetchSharedRecords();
+        renderAll();
+        showToast("Record Deleted", "The behavior record has been removed.", "info");
+    });
 }
 
 // =================================
@@ -540,7 +1286,7 @@ function showToast(title, message, type = "info") {
     setTimeout(() => {
         toast.classList.add("toast-hide");
         setTimeout(() => toast.remove(), 220);
-    }, 3200);
+    }, 3500);
 }
 
 function showConfirm(title, message, confirmLabel = "Confirm") {
@@ -629,7 +1375,8 @@ function mapProfileRow(row) {
         studentName: row.student_name || "",
         grade: row.grade || "",
         strand: row.strand || "",
-        section: row.section || ""
+        section: row.section || "",
+        accountPassword: row.account_password || ""
     };
 }
 
@@ -717,36 +1464,7 @@ async function fetchSharedRecords() {
 }
 
 function getVisibleRecordsForUser(user) {
-    const records = cachedRecords;
-    if (!user || isTeacherUser(user)) {
-        return records;
-    }
-
-    if (isStudentUser(user)) {
-        const studentFullName = String(user.fullName || "").trim().toLowerCase();
-        const studentGrade = normalizeGradeValue(user.grade);
-        const studentStrand = normalizeStrandValue(user.strand);
-        const studentSection = String(user.section || "").trim().toLowerCase();
-
-        return records.filter((rec) => {
-            const matchesName = studentFullName && String(rec.studentName || "").trim().toLowerCase() === studentFullName;
-            if (!matchesName) return false;
-
-            const matchesGrade = !studentGrade || !rec.grade || normalizeGradeValue(rec.grade) === studentGrade;
-            const matchesStrand = !studentStrand || !rec.strand || normalizeStrandValue(rec.strand) === studentStrand;
-            const matchesSection = !studentSection || !rec.section || String(rec.section || "").trim().toLowerCase() === studentSection;
-            return matchesGrade && matchesStrand && matchesSection;
-        });
-    }
-
-    const parentStudent = String(user.studentName || "").trim().toLowerCase();
-    const parentSection = String(user.section || "").trim().toLowerCase();
-
-    return records.filter((rec) => {
-        const matchesStudent = parentStudent && String(rec.studentName || "").trim().toLowerCase() === parentStudent;
-        const matchesSection = parentSection && String(rec.section || "").trim().toLowerCase() === parentSection;
-        return matchesStudent || matchesSection;
-    });
+    return cachedRecords;
 }
 
 // =================================
@@ -762,6 +1480,7 @@ function updateAboutAuthButtons() {
 
 function showAuthPage(pageName) {
     setSidebarOpen(false);
+    setNotificationPanelOpen(false);
     resetPasswordVisibility();
 
     if (dashboardPage) {
@@ -817,6 +1536,10 @@ function showAuthPage(pageName) {
 }
 
 function formatUserLabel(user) {
+    if (isHeadUser(user)) {
+        return `${user.fullName} [Head Account]`;
+    }
+
     const role = user.role || "Student";
     const teacherType = getTeacherAssignment(user);
     const roleBadge = teacherType ? `${role} • ${teacherType}` : role;
@@ -847,6 +1570,7 @@ async function showDashboard(user) {
     currentUser = user;
     resetPasswordVisibility();
     updateAboutAuthButtons();
+    ensureHeadAdminUI();
 
     if (loginPage) {
         loginPage.classList.remove("active");
@@ -870,23 +1594,38 @@ async function showDashboard(user) {
     }
 
     applyRolePermissions(user);
+    setDashboardFilter("all");
     switchTab("dashboard");
     cachedRecords = await fetchSharedRecords();
+    if (isHeadUser(user)) {
+        cachedProfiles = await fetchAllProfiles();
+        renderManageAccounts();
+    }
     renderAll();
+    renderNotifications(true);
+    setupRealtimeNotifications();
 }
 
 function switchTab(tabName) {
     setSidebarOpen(false);
+    ensureHeadAdminUI();
 
     if (tabName === "add" && !isTeacherUser()) {
         showToast("Teacher Only", "Only teachers or advisers can add behavior records.", "error");
         tabName = "dashboard";
     }
 
+    if (tabName === "manageAccounts" && !isHeadUser()) {
+        showToast("Admin Only", "Only the Head Account can manage user accounts.", "error");
+        tabName = "dashboard";
+    }
+
     const tabs = [
         { btn: dashboardBtn, section: dashboardContent, key: "dashboard" },
         { btn: addRecordBtn, section: addRecordContent, key: "add" },
-        { btn: recordsBtn, section: recordsContent, key: "records" }
+        { btn: recordsBtn, section: recordsContent, key: "records" },
+        { btn: myRecordsBtn, section: myRecordsContent, key: "myRecords" },
+        { btn: manageAccountsBtn, section: manageAccountsContent, key: "manageAccounts" }
     ];
 
     let activeSection = dashboardContent;
@@ -980,9 +1719,11 @@ document.querySelectorAll(".guide-nav .nav-link").forEach((link) => {
 
 if (dashboardBtn) {
     dashboardBtn.addEventListener("click", async () => {
+        setDashboardFilter("all");
         switchTab("dashboard");
         cachedRecords = await fetchSharedRecords();
         renderAll();
+        renderNotifications(true);
     });
 }
 
@@ -1001,6 +1742,16 @@ if (recordsBtn) {
         switchTab("records");
         cachedRecords = await fetchSharedRecords();
         renderFilteredRecords();
+        renderNotifications(true);
+    });
+}
+
+if (myRecordsBtn) {
+    myRecordsBtn.addEventListener("click", async () => {
+        switchTab("myRecords");
+        cachedRecords = await fetchSharedRecords();
+        renderMyRecords();
+        renderNotifications(true);
     });
 }
 
@@ -1015,7 +1766,7 @@ if (quickAddBtn) {
 }
 
 // =================================
-// AUTHENTICATION (SUPABASE AUTH)
+// AUTHENTICATION (HEAD ACCOUNT + SUPABASE AUTH)
 // =================================
 
 if (signupForm) {
@@ -1045,6 +1796,11 @@ if (signupForm) {
         const email = normalizeEmail(emailEl ? emailEl.value : "");
         const password = passwordEl ? passwordEl.value : "";
         const confirmPassword = confirmPasswordEl ? confirmPasswordEl.value : "";
+
+        if (email === HEAD_ACCOUNT.email) {
+            showToast("Reserved Email", "This email belongs to the built-in Head Account.", "error");
+            return;
+        }
 
         if (!role || (role !== "Teacher" && role !== "Parent" && role !== "Student")) {
             showToast("Role Required", "Please select Teacher, Parent, or Student.", "error");
@@ -1139,7 +1895,8 @@ if (signupForm) {
             student_name: role === "Parent" ? studentName : "",
             grade,
             strand,
-            section
+            section,
+            account_password: password
         };
 
         const { error: profileError } = await supabaseClient
@@ -1162,10 +1919,24 @@ if (signupForm) {
 if (loginForm) {
     loginForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        if (!ensureSupabaseReady()) return;
 
         const email = normalizeEmail(usernameInput ? usernameInput.value : "");
         const password = passwordInput ? passwordInput.value : "";
+
+        // Direct Head Account login (no Supabase Auth sign-up required)
+        if (email === HEAD_ACCOUNT.email) {
+            if (password !== HEAD_ACCOUNT.password) {
+                showToast("Login Failed", "Incorrect password for Head Account.", "error");
+                return;
+            }
+            setHeadSessionActive(true);
+            loginForm.reset();
+            await showDashboard({ ...HEAD_ACCOUNT });
+            showToast("Head Account Active", "Signed in with full administrative access.", "success");
+            return;
+        }
+
+        if (!ensureSupabaseReady()) return;
 
         const { data: authData, error: signInError } = await supabaseClient.auth.signInWithPassword({
             email,
@@ -1177,6 +1948,12 @@ if (loginForm) {
             return;
         }
 
+        // Keep account_password synced for Head Account visibility
+        await supabaseClient
+            .from("profiles")
+            .update({ account_password: password })
+            .eq("id", authData.user.id);
+
         const profile = await fetchProfileById(authData.user.id);
         const activeUser = profile || {
             id: authData.user.id,
@@ -1187,7 +1964,8 @@ if (loginForm) {
             studentName: "",
             grade: "",
             strand: "",
-            section: ""
+            section: "",
+            accountPassword: password
         };
 
         loginForm.reset();
@@ -1205,15 +1983,28 @@ if (logoutBtn) {
         );
         if (!confirmed) return;
 
+        setHeadSessionActive(false);
+
         if (supabaseClient) {
+            if (realtimeChannel) {
+                supabaseClient.removeChannel(realtimeChannel);
+                realtimeChannel = null;
+            }
             await supabaseClient.auth.signOut();
         }
 
         setSidebarOpen(false);
+        setNotificationPanelOpen(false);
+        selectedRecordId = null;
+        activeDashboardFilter = "all";
         currentUser = null;
         cachedRecords = [];
+        cachedProfiles = [];
+        lastAnnouncedIds.clear();
+        if (notificationWrapperEl) notificationWrapperEl.style.display = "none";
         updateAboutAuthButtons();
         if (searchInput) searchInput.value = "";
+        if (myRecordsSearchInput) myRecordsSearchInput.value = "";
         showAuthPage("login");
         showToast("Logged Out", "You have been signed out safely.", "info");
     });
@@ -1261,6 +2052,7 @@ function renderParentFeedbackMarkup(record) {
 
 function createRecordMarkup(record, includeDelete = false) {
     const typeClass = (record.recordType || "").toLowerCase();
+    const isSelected = Boolean(selectedRecordId) && String(record.id) === String(selectedRecordId);
     const canDelete = includeDelete && isTeacherUser();
     const deleteButtonHtml = canDelete
         ? `<button type="button" class="delete-btn" data-id="${escapeHTML(record.id)}">Delete</button>`
@@ -1276,7 +2068,7 @@ function createRecordMarkup(record, includeDelete = false) {
         : "";
 
     return `
-        <div class="record-card ${escapeHTML(typeClass)} ${roleCardClass}">
+        <div class="record-card ${escapeHTML(typeClass)} ${roleCardClass}${isSelected ? " selected" : ""}" data-record-id="${escapeHTML(record.id)}" aria-selected="${isSelected ? "true" : "false"}">
             <h3>${escapeHTML(record.studentName)} — ${escapeHTML(classSummary || record.section)}</h3>
             <p><strong>Type:</strong> ${escapeHTML(record.recordType)} | <strong>Category:</strong> ${escapeHTML(record.behaviorCategory)} | <strong>Rating:</strong> ${escapeHTML(record.rating)}</p>
             <p>${escapeHTML(record.comment)}</p>
@@ -1299,14 +2091,10 @@ function renderAll() {
     if (positiveRecordsEl) positiveRecordsEl.textContent = String(positiveCount);
     if (concernRecordsEl) concernRecordsEl.textContent = String(concernCount);
 
-    const recent = records.slice(0, 5);
-    if (recentRecordsEl) {
-        recentRecordsEl.innerHTML = recent.length === 0
-            ? `<div class="empty-message">No behavior records yet.</div>`
-            : recent.map((rec) => createRecordMarkup(rec, false)).join("");
-    }
-
+    renderRecentDashboardRecords();
     renderFilteredRecords();
+    renderMyRecords();
+    renderNotifications(false);
 }
 
 function renderFilteredRecords() {
@@ -1329,6 +2117,7 @@ function renderFilteredRecords() {
     allRecordsEl.innerHTML = filtered.length === 0
         ? `<div class="empty-message">No records found.</div>`
         : filtered.map((rec) => createRecordMarkup(rec, true)).join("");
+    syncSelectedRecordCards();
 }
 
 if (searchInput) {
@@ -1440,10 +2229,12 @@ function handleParentFeedbackSubmit(e) {
 }
 
 if (recentRecordsEl) {
+    attachRecordCardClickHandlers(recentRecordsEl);
     recentRecordsEl.addEventListener("submit", handleParentFeedbackSubmit);
 }
 
 if (allRecordsEl) {
+    attachRecordCardClickHandlers(allRecordsEl);
     allRecordsEl.addEventListener("submit", handleParentFeedbackSubmit);
 
     allRecordsEl.addEventListener("click", async (e) => {
@@ -1474,6 +2265,9 @@ if (allRecordsEl) {
             return;
         }
 
+        if (selectedRecordId === String(recordId)) {
+            selectedRecordId = null;
+        }
         cachedRecords = await fetchSharedRecords();
         renderAll();
         showToast("Record Deleted", "The behavior record has been removed.", "info");
@@ -1512,6 +2306,7 @@ if (clearAllBtn) {
             return;
         }
 
+        selectedRecordId = null;
         cachedRecords = [];
         renderAll();
         showToast("All Records Cleared", "The behavior records list is now empty.", "info");
@@ -1525,6 +2320,12 @@ if (clearAllBtn) {
 (async function initApp() {
     applyTheme(getSavedTheme());
     updateAboutAuthButtons();
+
+    // Auto-restore Head Account session without requiring Supabase login
+    if (hasStoredHeadSession()) {
+        await showDashboard({ ...HEAD_ACCOUNT });
+        return;
+    }
 
     if (!supabaseClient) {
         showAuthPage("login");
@@ -1543,7 +2344,8 @@ if (clearAllBtn) {
             studentName: "",
             grade: "",
             strand: "",
-            section: ""
+            section: "",
+            accountPassword: ""
         };
         await showDashboard(activeUser);
         return;
