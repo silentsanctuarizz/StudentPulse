@@ -373,6 +373,15 @@
 
             <div class="user-area">
                 <span id="teacherName">Account</span>
+
+                <div id="notificationWrapper" class="notification-wrapper" style="display: none;">
+                    <button id="notificationBtn" class="theme-btn notification-btn" type="button" aria-label="Account Notifications" aria-expanded="false">
+                        Notifications
+                        <span id="notificationBadge" class="notification-badge" style="display: none;">0</span>
+                    </button>
+                    <div id="notificationPanel" class="notification-panel" role="region" aria-label="Notifications list"></div>
+                </div>
+
                 <button id="aboutNavBtn" class="theme-btn" type="button">About &amp; Guide</button>
                 <button id="themeToggleBtn" class="theme-btn" type="button" aria-label="Toggle color theme">Dark Mode</button>
                 <button id="logoutBtn" class="logout-btn" type="button">Logout</button>
@@ -387,6 +396,7 @@
                 <button id="dashboardBtn" class="nav-btn active-nav" type="button">Dashboard</button>
                 <button id="addRecordBtn" class="nav-btn" type="button">Add Record</button>
                 <button id="recordsBtn" class="nav-btn" type="button">View Records</button>
+                <button id="myRecordsBtn" class="nav-btn" type="button">My Records</button>
             </aside>
 
             <!-- MAIN CONTENT -->
@@ -399,25 +409,28 @@
                         <p>Monitor student behavior, positive actions, and concerns.</p>
                     </div>
 
-                    <div class="stats">
-                        <div class="stat-card">
+                    <div class="stats" role="group" aria-label="Filter recent records by type">
+                        <button type="button" id="totalRecordsCard" class="stat-card stat-filter-btn active-filter" data-filter="all" aria-pressed="true">
                             <h3 id="totalRecords">0</h3>
                             <p>Total Records</p>
-                        </div>
-                        <div class="stat-card">
+                        </button>
+                        <button type="button" id="positiveRecordsCard" class="stat-card stat-filter-btn" data-filter="positive" aria-pressed="false">
                             <h3 id="positiveRecords">0</h3>
                             <p>Positive Behavior</p>
-                        </div>
-                        <div class="stat-card">
+                        </button>
+                        <button type="button" id="concernRecordsCard" class="stat-card stat-filter-btn" data-filter="concern" aria-pressed="false">
                             <h3 id="concernRecords">0</h3>
                             <p>Concerns / Offenses</p>
-                        </div>
+                        </button>
                     </div>
 
                     <div class="recent-section">
                         <div class="section-header">
-                            <h2>Recent Behavioral Records</h2>
-                            <button id="quickAddBtn" class="small-btn" type="button">+ Add Record</button>
+                            <h2 id="recentRecordsHeading">Recent Behavioral Records</h2>
+                            <div class="section-header-actions">
+                                <button id="clearDashboardFilterBtn" class="cancel-btn" type="button" style="display: none;">Show All</button>
+                                <button id="quickAddBtn" class="small-btn" type="button">+ Add Record</button>
+                            </div>
                         </div>
                         <div id="recentRecords">
                             <div class="empty-message">No behavior records yet.</div>
@@ -527,6 +540,24 @@
 
                         <div id="allRecords">
                             <div class="empty-message">No records found.</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- MY RECORDS -->
+                <section id="myRecordsContent" class="content-section" data-page-title="My Records | StudentPulse">
+                    <div class="page-title">
+                        <h1 id="myRecordsHeading">My Records</h1>
+                        <p id="myRecordsSubtitle">Behavioral records linked directly to your account.</p>
+                    </div>
+
+                    <div class="records-container">
+                        <div class="search-area">
+                            <input type="text" id="myRecordsSearchInput" placeholder="Search my records by category, rating, or notes...">
+                        </div>
+
+                        <div id="myRecordsList">
+                            <div class="empty-message">No personal records found.</div>
                         </div>
                     </div>
                 </section>
